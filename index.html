@@ -69,14 +69,13 @@
   <p class="lead">selecione uma foto, recorte e bolifique.</p>
 
   <ol class="steps" id="steps">
-    <li class="on">1. Foto</li><li>2. Recorte</li><li>3. Borracha</li><li>4. Resultado</li>
+    <li class="on">1. foto</li><li>2. recorte</li><li>3. borracha</li><li>4. resultado</li>
   </ol>
 
   <!-- ETAPA 1: FOTO -->
   <section id="s1" class="card">
-    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher foto">
-      <b>Escolha uma foto ou arraste até aqui</b>
-      <span class="muted">JPG, PNG ou WebP. No celular também abre a câmera.</span>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="escolher foto">
+      <b>escolha ou arraste uma foto</b>
     </div>
     <input id="file" type="file" accept="image/*" hidden>
     <p id="s1err" class="err small" style="color:var(--warn)" hidden></p>
@@ -89,9 +88,9 @@
     </div>
     <div class="stage"><canvas id="cropCanvas"></canvas></div>
     <div class="row">
-      <button class="ghost" id="back1">Trocar foto</button>
+      <button class="ghost" id="back1">trocar foto</button>
       <span style="flex:1"></span>
-      <button id="confirm">Confirmar recorte</button>
+      <button id="confirm">confirmar</button>
     </div>
   </section>
 
@@ -99,65 +98,48 @@
   <section id="s3" class="card" hidden>
     <p class="small muted" style="margin:0 0 10px">faça os ajustes finais com a borracha</p>
     <div class="tool">
-      <div class="seg" role="radiogroup" aria-label="Ferramenta">
-        <label><input type="radio" name="tool" value="erase" checked><span>Apagar</span></label>
-        <label><input type="radio" name="tool" value="restore"><span>Restaurar</span></label>
-        <label><input type="radio" name="tool" value="pan"><span>Mover</span></label>
+      <div class="seg" role="radiogroup" aria-label="ferramenta">
+        <label><input type="radio" name="tool" value="erase" checked><span>apagar</span></label>
+        <label><input type="radio" name="tool" value="restore"><span>restaurar</span></label>
+        <label><input type="radio" name="tool" value="pan"><span>mover</span></label>
       </div>
-      <div class="ctl"><label for="brush">Pincel <output id="o_brush"></output></label>
+      <div class="ctl"><label for="brush">pincel <output id="o_brush"></output></label>
         <input id="brush" type="range" min="6" max="150" step="1" value="40"></div>
-      <div class="ctl"><label for="zoom">Zoom <output id="o_zoom"></output></label>
+      <div class="ctl"><label for="zoom">zoom <output id="o_zoom"></output></label>
         <input id="zoom" type="range" min="1" max="4" step="0.05" value="1"></div>
     </div>
     <div class="stage"><canvas id="eraseCanvas"></canvas></div>
     <div class="row">
-      <button class="ghost" id="undo">Desfazer</button>
-      <button class="ghost" id="resetMask">Restaurar tudo</button>
-      <button class="ghost" id="back2">Refazer recorte</button>
+      <button class="ghost" id="undo">desfazer</button>
+      <button class="ghost" id="resetMask">restaurar tudo</button>
+      <button class="ghost" id="back2">voltar</button>
       <span style="flex:1"></span>
-      <button id="toResult">Continuar</button>
+      <button id="toResult">continuar</button>
     </div>
   </section>
 
   <!-- ETAPA 4: RESULTADO -->
   <section id="s4" class="card" hidden>
     <div id="result" class="layout">
+      <div class="preview solid" id="preview"><canvas id="outCanvas"></canvas></div>
       <div>
-        <div class="preview" id="preview"><canvas id="outCanvas"></canvas></div>
-        <div class="small muted" id="info" style="margin-top:6px"></div>
-      </div>
-      <div>
-        <div class="seg" style="margin-bottom:14px">
-          <label><input type="radio" name="mode" value="half" checked><span>Meio-tom</span></label>
-          <label><input type="radio" name="mode" value="gray"><span>Alto contraste</span></label>
-        </div>
-        <div class="ctl"><label for="squash">Achatar (altura) <output id="o_squash"></output></label>
+        <div class="ctl"><label for="squash">achatar <output id="o_squash"></output></label>
           <input id="squash" type="range" min="0.4" max="1" step="0.01" value="0.67"></div>
-        <div class="ctl"><label for="contrast">Contraste <output id="o_contrast"></output></label>
+        <div class="ctl"><label for="contrast">contraste <output id="o_contrast"></output></label>
           <input id="contrast" type="range" min="0.6" max="4" step="0.05" value="1.5"></div>
-        <div class="ctl"><label for="brightness">Brilho <output id="o_brightness"></output></label>
+        <div class="ctl"><label for="brightness">brilho <output id="o_brightness"></output></label>
           <input id="brightness" type="range" min="-0.4" max="0.4" step="0.01" value="0"></div>
-        <label class="chk"><input type="checkbox" id="auto" checked> Ajustar níveis automaticamente</label>
-        <div class="ctl" data-half><label for="cells">Pontos na largura <output id="o_cells"></output></label>
-          <input id="cells" type="range" min="15" max="120" step="1" value="34"></div>
-        <div class="ctl" data-half><label for="dot">Tamanho dos pontos <output id="o_dot"></output></label>
-          <input id="dot" type="range" min="0.4" max="1" step="0.01" value="0.62"></div>
-        <div class="ctl" data-half><label for="angle">Ângulo da grade <output id="o_angle"></output></label>
-          <input id="angle" type="range" min="0" max="90" step="1" value="0"></div>
-        <div class="ctl"><label for="outw">Largura do arquivo</label>
-          <select id="outw"><option value="1200">1200 px</option><option value="1800" selected>1800 px</option><option value="2400">2400 px</option></select></div>
-        <div class="row" style="margin-top:6px"><button id="download">Baixar JPG</button></div>
+        <label class="chk"><input type="checkbox" id="auto" checked> auto</label>
+        <div class="row" style="margin-top:6px"><button id="download">baixar jpg</button></div>
         <div class="row" style="margin-top:10px">
-          <button class="ghost" id="back3">Voltar à borracha</button>
-          <button class="ghost" id="newPhoto">Nova foto</button>
+          <button class="ghost" id="back3">voltar</button>
+          <button class="ghost" id="newPhoto">nova foto</button>
         </div>
       </div>
     </div>
   </section>
 
-  <footer>
-    Tudo roda neste aparelho: a foto não é enviada, não é guardada e a página não faz nenhuma requisição externa.
-  </footer>
+  <footer>a foto nao e mantida em lugar nenhum.</footer>
 </main>
 
 <script>
@@ -252,23 +234,6 @@ function renderHalftone(work, v, P, outW){
   return { canvas: cv, count };
 }
 
-// Alto contraste (tons de cinza com a silhueta recortada)
-function renderGray(work, v, P, outW){
-  const { w, h, alpha } = work, k = outW / w;
-  const small = makeCanvas(w, h), sc = small.getContext('2d');
-  const id = sc.createImageData(w, h);
-  for (let i = 0, p = 0; i < w * h; i++, p += 4){
-    const g = Math.round(v[i] * 255);
-    id.data[p] = g; id.data[p + 1] = g; id.data[p + 2] = g; id.data[p + 3] = Math.round(alpha[i] * 255);
-  }
-  sc.putImageData(id, 0, 0);
-  const out = makeCanvas(outW, Math.round(h * k)), ctx = out.getContext('2d');
-  if (!P.transparent){ ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, out.width, out.height); }
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(small, 0, 0, out.width, out.height);
-  return { canvas: out, count: 0 };
-}
-
 // Mantém só o que está dentro do oval inscrito no canvas (corta pescoço, roupa, fundo)
 function applyOval(cv){
   const ctx = cv.getContext('2d');
@@ -298,12 +263,20 @@ function squashAndTrim(cv, q){
   return out;
 }
 
-// Reduz um canvas/bitmap para no máximo `max` px no maior lado
+// Reduz um canvas/bitmap para no máximo max px no maior lado
 function scaleToMax(src, max){
   const w = src.width, h = src.height, s = Math.min(1, max / Math.max(w, h));
   const cv = makeCanvas(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
   const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  return cv;
+}
+
+// Quadrado branco (side x side) com a imagem centralizada
+function squareCanvas(src, side){
+  const cv = makeCanvas(side, side), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, side, side);
+  ctx.drawImage(src, Math.round((side - src.width) / 2), Math.round((side - src.height) / 2));
   return cv;
 }
 
@@ -357,6 +330,7 @@ function toImage(st, sx, sy){ const s = st.disp * st.zoom; return [(sx - st.ox) 
 // ===================== Interface =====================
 const $ = s => document.querySelector(s);
 const WORK_MAX = 1200;                 // maior lado da imagem de trabalho (px)
+const SIZE = 500, CELLS = 40, DOT = 0.62;   // saida fixa: 500x500 px, 40 pontos na largura
 
 let srcBitmap = null, base = null, mask = null, comp = null, cutBase = null, work = null, vCache = null, vKey = '';
 let view = { w: 0, h: 0 }, crop = null, cropN = null, drag = null;
@@ -381,13 +355,13 @@ fileIn.addEventListener('change', () => { if (fileIn.files[0]) loadFile(fileIn.f
 
 async function loadFile(f){
   const err = $('#s1err'); err.hidden = true;
-  if (!f.type.startsWith('image/')){ err.textContent = 'Esse arquivo não é uma imagem.'; err.hidden = false; return; }
-  if (f.size > 40 * 1024 * 1024){ err.textContent = 'Imagem muito grande (limite 40 MB).'; err.hidden = false; return; }
+  if (!f.type.startsWith('image/')){ err.textContent = 'isso nao e uma imagem'; err.hidden = false; return; }
+  if (f.size > 40 * 1024 * 1024){ err.textContent = 'imagem grande demais'; err.hidden = false; return; }
   try{
     srcBitmap = await createImageBitmap(f, { imageOrientation: 'from-image' });
   }catch(e){
     try{ srcBitmap = await createImageBitmap(f); }
-    catch(e2){ err.textContent = 'Não consegui abrir essa imagem. Tente JPG ou PNG (HEIC do iPhone às vezes não abre; envie como JPG).'; err.hidden = false; return; }
+    catch(e2){ err.textContent = 'nao consegui abrir essa foto. tente jpg ou png'; err.hidden = false; return; }
   }
   fileIn.value = ''; cropN = null; resetEdit();
   setStep(2); initCrop(false);
@@ -474,7 +448,7 @@ window.addEventListener('resize', () => {     // só reage a mudança de largura
 $('#back1').addEventListener('click', () => { setStep(1); });
 
 $('#confirm').addEventListener('click', () => {
-  if (crop.w < 24 || crop.h < 24){ alert('A área de recorte está muito pequena. Aumente o oval.'); return; }
+  if (crop.w < 24 || crop.h < 24){ alert('recorte muito pequeno'); return; }
   const f = srcBitmap.width / view.w;
   const sw = Math.max(1, Math.round(crop.w * f)), sh = Math.max(1, Math.round(crop.h * f));
   const raw = makeCanvas(sw, sh);
@@ -525,7 +499,7 @@ function drawEraser(){
     c.lineWidth = 1.2; c.strokeStyle = '#fff'; c.beginPath(); c.arc(hover.x, hover.y, r, 0, Math.PI * 2); c.stroke();
   }
 }
-function updToolOut(){ $('#o_brush').textContent = $('#brush').value + ' px'; $('#o_zoom').textContent = (+$('#zoom').value).toFixed(1) + '×'; }
+function updToolOut(){ $('#o_brush').textContent = $('#brush').value + ' px'; $('#o_zoom').textContent = (+$('#zoom').value).toFixed(1) + 'x'; }
 function epos(e){
   const r = ec.getBoundingClientRect();
   return [(e.clientX - r.left) * (ec.width / r.width), (e.clientY - r.top) * (ec.height / r.height)];
@@ -579,14 +553,13 @@ $('#back2').addEventListener('click', () => { setStep(2); initCrop(true); });
 $('#toResult').addEventListener('click', () => {
   cutBase = composeCut(base, mask);
   rebuildWork();
-  if (!work.alpha.some(a => a > 0.5)){ alert('Não sobrou nada na imagem. Use "Restaurar" ou "Restaurar tudo".'); return; }
+  if (!work.alpha.some(a => a > 0.5)){ alert('nao sobrou nada. use restaurar'); return; }
   setStep(4); render();
 });
 
 // ---------- Etapa 4: resultado ----------
-const ids = ['squash', 'contrast', 'brightness', 'cells', 'dot', 'angle'];
-const fmt = { squash: v => Math.round(v * 100) + '%', contrast: v => (+v).toFixed(2), brightness: v => (+v).toFixed(2),
-              cells: v => v, dot: v => (+v).toFixed(2), angle: v => v + '°' };
+const ids = ['squash', 'contrast', 'brightness'];
+const fmt = { squash: v => Math.round(v * 100) + '%', contrast: v => (+v).toFixed(2), brightness: v => (+v).toFixed(2) };
 function rebuildWork(){
   if (!cutBase) return;
   work = prepareWork(squashAndTrim(cutBase, +$('#squash').value)); vKey = '';
@@ -594,8 +567,7 @@ function rebuildWork(){
 function params(){
   return {
     contrast: +$('#contrast').value, brightness: +$('#brightness').value, auto: $('#auto').checked,
-    cells: +$('#cells').value, dot: +$('#dot').value, angle: +$('#angle').value,
-    transparent: false, mode: document.querySelector('input[name=mode]:checked').value
+    cells: CELLS, dot: DOT, angle: 0, transparent: false
   };
 }
 function schedule(){ cancelAnimationFrame(rafId); rafId = requestAnimationFrame(render); }
@@ -603,27 +575,22 @@ ids.forEach(id => {
   const el = $('#' + id), o = $('#o_' + id), upd = () => { o.textContent = fmt[id](el.value); };
   upd(); el.addEventListener('input', () => { upd(); if (id === 'squash') rebuildWork(); schedule(); });
 });
-['auto', 'outw'].forEach(id => $('#' + id).addEventListener('input', schedule));
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', schedule));
+$('#auto').addEventListener('input', schedule);
 
 function render(){
   if (!work || $('#s4').hidden) return;
-  const P = params(), outW = +$('#outw').value;
+  const P = params();
   const key = [P.contrast, P.brightness, P.auto].join('|');
   if (key !== vKey){ vCache = adjust(work, P); vKey = key; }
-  const half = P.mode === 'half';
-  document.querySelectorAll('[data-half]').forEach(el => el.hidden = !half);
-  const r = half ? renderHalftone(work, vCache, P, outW) : renderGray(work, vCache, P, outW);
-  const o = $('#outCanvas'); o.width = r.canvas.width; o.height = r.canvas.height;
-  o.getContext('2d').clearRect(0, 0, o.width, o.height);
-  o.getContext('2d').drawImage(r.canvas, 0, 0);
-  $('#preview').classList.add('solid');
-  $('#info').textContent = `${o.width} × ${o.height} px` + (half ? ` · ${r.count.toLocaleString('pt-BR')} pontos` : '');
+  const ar = work.w / work.h, imgW = Math.max(1, Math.round(ar >= 1 ? SIZE : SIZE * ar));
+  const sq = squareCanvas(renderHalftone(work, vCache, P, imgW).canvas, SIZE);
+  const o = $('#outCanvas'); o.width = SIZE; o.height = SIZE;
+  o.getContext('2d').drawImage(sq, 0, 0);
 }
 $('#download').addEventListener('click', () => {
   $('#outCanvas').toBlob(b => {
     const a = document.createElement('a'), u = URL.createObjectURL(b);
-    a.href = u; a.download = params().mode === 'half' ? 'bolinhas.jpg' : 'alto-contraste.jpg';
+    a.href = u; a.download = 'bolinhas.jpg';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
   }, 'image/jpeg', 0.95);
 });
