@@ -1,0 +1,637 @@
+<!doctype html>
+  <p>teste {</p>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bolinhas</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --card:#ffffff; --ink:#1b1b1b; --muted:#6a6a66; --line:#dcdad4;
+    --accent:#1b1b1b; --accent-ink:#ffffff; --warn:#b3261e;
+    --check1:#ffffff; --check2:#e9e8e4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#161615; --card:#202020; --ink:#f0efeb; --muted:#a5a49e; --line:#383836;
+      --accent:#f0efeb; --accent-ink:#161615; --warn:#ff8a80;
+      --check1:#2b2b2a; --check2:#242423; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:24px 16px 56px}
+  h1{font-size:1.7rem;margin:0 0 6px;letter-spacing:-.01em}
+  .lead{color:var(--muted);margin:0 0 20px}
+  .steps{display:flex;gap:8px;margin:0 0 20px;padding:0;list-style:none;font-size:.9rem}
+  .steps li{flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--line);color:var(--muted);background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .steps li.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .drop{border:2px dashed var(--line);border-radius:14px;padding:44px 16px;text-align:center;cursor:pointer}
+  .drop.over{border-color:var(--accent)}
+  .drop b{display:block;font-size:1.1rem;margin-bottom:4px}
+  .muted{color:var(--muted)}
+  .small{font-size:.85rem}
+  button{font:inherit;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);
+    padding:10px 16px;cursor:pointer}
+  button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .stage{display:flex;justify-content:center;background:var(--bg);border-radius:10px;padding:8px;margin:10px 0 12px}
+  #cropCanvas,#eraseCanvas{max-width:100%;touch-action:none;border-radius:6px}
+  #cropCanvas{cursor:crosshair}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+  @media (max-width:820px){ .layout{grid-template-columns:1fr} }
+  .preview{display:flex;justify-content:center;align-items:flex-start;border-radius:10px;padding:8px;min-height:240px;
+    background-color:var(--check1);
+    background-image:linear-gradient(45deg,var(--check2) 25%,transparent 25%,transparent 75%,var(--check2) 75%),
+                     linear-gradient(45deg,var(--check2) 25%,transparent 25%,transparent 75%,var(--check2) 75%);
+    background-size:20px 20px;background-position:0 0,10px 10px}
+  .preview.solid{background-image:none;background-color:#fff}
+  #outCanvas{max-width:100%;height:auto;display:block}
+  .ctl{margin:0 0 12px}
+  .ctl label{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:2px}
+  .ctl output{color:var(--muted);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .chk{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:.92rem}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg label{flex:1;text-align:center;padding:8px 12px;cursor:pointer;font-size:.9rem;white-space:nowrap}
+  .seg input{display:none}
+  .seg label:has(input:checked){background:var(--accent);color:var(--accent-ink);font-weight:600}
+  .tool{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end}
+  .tool .ctl{margin:0;min-width:150px}
+  [hidden]{display:none!important}
+  footer{margin-top:22px;font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>bolinhas</h1>
+  <p class="lead">selecione uma foto, recorte e bolifique.</p>
+
+  <ol class="steps" id="steps">
+    <li class="on">1. Foto</li><li>2. Recorte</li><li>3. Borracha</li><li>4. Resultado</li>
+  </ol>
+
+  <!-- ETAPA 1: FOTO -->
+  <section id="s1" class="card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher foto">
+      <b>Escolha uma foto ou arraste até aqui</b>
+      <span class="muted">JPG, PNG ou WebP. No celular também abre a câmera.</span>
+    </div>
+    <input id="file" type="file" accept="image/*" hidden>
+    <p id="s1err" class="err small" style="color:var(--warn)" hidden></p>
+  </section>
+
+  <!-- ETAPA 2: RECORTE OVAL -->
+  <section id="s2" class="card" hidden>
+    <div class="row">
+      <span class="small muted">Encaixe o oval do topo do cabelo até o queixo. Arraste para mover e puxe os cantos
+        para ajustar. O que ficar fora do oval (pescoço, roupa, fundo) é removido.</span>
+    </div>
+    <div class="stage"><canvas id="cropCanvas"></canvas></div>
+    <div class="row">
+      <button class="ghost" id="back1">Trocar foto</button>
+      <span style="flex:1"></span>
+      <button id="confirm">Confirmar recorte</button>
+    </div>
+  </section>
+
+  <!-- ETAPA 3: BORRACHA -->
+  <section id="s3" class="card" hidden>
+    <p class="small muted" style="margin:0 0 10px">faça os ajustes finais com a borracha</p>
+    <div class="tool">
+      <div class="seg" role="radiogroup" aria-label="Ferramenta">
+        <label><input type="radio" name="tool" value="erase" checked><span>Apagar</span></label>
+        <label><input type="radio" name="tool" value="restore"><span>Restaurar</span></label>
+        <label><input type="radio" name="tool" value="pan"><span>Mover</span></label>
+      </div>
+      <div class="ctl"><label for="brush">Pincel <output id="o_brush"></output></label>
+        <input id="brush" type="range" min="6" max="150" step="1" value="40"></div>
+      <div class="ctl"><label for="zoom">Zoom <output id="o_zoom"></output></label>
+        <input id="zoom" type="range" min="1" max="4" step="0.05" value="1"></div>
+    </div>
+    <div class="stage"><canvas id="eraseCanvas"></canvas></div>
+    <div class="row">
+      <button class="ghost" id="undo">Desfazer</button>
+      <button class="ghost" id="resetMask">Restaurar tudo</button>
+      <button class="ghost" id="back2">Refazer recorte</button>
+      <span style="flex:1"></span>
+      <button id="toResult">Continuar</button>
+    </div>
+  </section>
+
+  <!-- ETAPA 4: RESULTADO -->
+  <section id="s4" class="card" hidden>
+    <div id="result" class="layout">
+      <div>
+        <div class="preview" id="preview"><canvas id="outCanvas"></canvas></div>
+        <div class="small muted" id="info" style="margin-top:6px"></div>
+      </div>
+      <div>
+        <div class="seg" style="margin-bottom:14px">
+          <label><input type="radio" name="mode" value="half" checked><span>Meio-tom</span></label>
+          <label><input type="radio" name="mode" value="gray"><span>Alto contraste</span></label>
+        </div>
+        <div class="ctl"><label for="squash">Achatar (altura) <output id="o_squash"></output></label>
+          <input id="squash" type="range" min="0.4" max="1" step="0.01" value="0.67"></div>
+        <div class="ctl"><label for="contrast">Contraste <output id="o_contrast"></output></label>
+          <input id="contrast" type="range" min="0.6" max="4" step="0.05" value="1.5"></div>
+        <div class="ctl"><label for="brightness">Brilho <output id="o_brightness"></output></label>
+          <input id="brightness" type="range" min="-0.4" max="0.4" step="0.01" value="0"></div>
+        <label class="chk"><input type="checkbox" id="auto" checked> Ajustar níveis automaticamente</label>
+        <div class="ctl" data-half><label for="cells">Pontos na largura <output id="o_cells"></output></label>
+          <input id="cells" type="range" min="15" max="120" step="1" value="34"></div>
+        <div class="ctl" data-half><label for="dot">Tamanho dos pontos <output id="o_dot"></output></label>
+          <input id="dot" type="range" min="0.4" max="1" step="0.01" value="0.62"></div>
+        <div class="ctl" data-half><label for="angle">Ângulo da grade <output id="o_angle"></output></label>
+          <input id="angle" type="range" min="0" max="90" step="1" value="0"></div>
+        <div class="ctl"><label for="outw">Largura do arquivo</label>
+          <select id="outw"><option value="1200">1200 px</option><option value="1800" selected>1800 px</option><option value="2400">2400 px</option></select></div>
+        <div class="row" style="margin-top:6px"><button id="download">Baixar JPG</button></div>
+        <div class="row" style="margin-top:10px">
+          <button class="ghost" id="back3">Voltar à borracha</button>
+          <button class="ghost" id="newPhoto">Nova foto</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Tudo roda neste aparelho: a foto não é enviada, não é guardada e a página não faz nenhuma requisição externa.
+  </footer>
+</main>
+
+<script>
+/*CORE-START*/
+// ----- Núcleo de processamento (sem DOM além de criar canvas) -----
+function makeCanvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+
+// Lê um canvas RGBA e devolve luminância (0..1) e alfa (0..1)
+function prepareWork(cv){
+  const w = cv.width, h = cv.height;
+  const d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  const lum = new Float32Array(w * h), alpha = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < w * h; i++, p += 4){
+    lum[i] = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
+    alpha[i] = d[p + 3] / 255;
+  }
+  return { w, h, lum, alpha };
+}
+
+// Níveis automáticos (só dentro da pessoa) + contraste + brilho. Devolve 0..1 (1 = claro)
+function adjust(work, P){
+  const { w, h, lum, alpha } = work, n = w * h, v = new Float32Array(n);
+  let lo = 0, hi = 1;
+  if (P.auto){
+    const hist = new Uint32Array(256); let cnt = 0;
+    for (let i = 0; i < n; i++) if (alpha[i] > 0.5){ hist[Math.min(255, (lum[i] * 255) | 0)]++; cnt++; }
+    if (cnt > 0){
+      let acc = 0, a = -1, b = -1;
+      for (let k = 0; k < 256; k++){
+        acc += hist[k];
+        if (a < 0 && acc >= cnt * 0.02) a = k;
+        if (acc >= cnt * 0.98){ b = k; break; }
+      }
+      if (a >= 0 && b >= 0 && (b - a) / 255 > 0.08){ lo = a / 255; hi = b / 255; }
+    }
+  }
+  const k = 1 / (hi - lo);
+  for (let i = 0; i < n; i++){
+    const l = clamp01((lum[i] - lo) * k);
+    v[i] = clamp01((l - 0.5) * P.contrast + 0.5 + P.brightness);
+  }
+  return v;
+}
+
+// Tabelas de soma acumulada para média rápida (ponderada pelo alfa)
+function buildSAT(v, alpha, w, h){
+  const W = w + 1, Sd = new Float64Array(W * (h + 1)), Sa = new Float64Array(W * (h + 1));
+  for (let y = 0; y < h; y++){
+    let rd = 0, ra = 0;
+    for (let x = 0; x < w; x++){
+      const i = y * w + x, a = alpha[i];
+      rd += (1 - v[i]) * a; ra += a;
+      const o = (y + 1) * W + x + 1;
+      Sd[o] = Sd[o - W] + rd; Sa[o] = Sa[o - W] + ra;
+    }
+  }
+  return { Sd, Sa, W };
+}
+function boxMean(s, x0, y0, x1, y1){
+  const { Sd, Sa, W } = s;
+  const a = Sa[y1 * W + x1] - Sa[y0 * W + x1] - Sa[y1 * W + x0] + Sa[y0 * W + x0];
+  if (a <= 1e-6) return 0;
+  return (Sd[y1 * W + x1] - Sd[y0 * W + x1] - Sd[y1 * W + x0] + Sd[y0 * W + x0]) / a;
+}
+
+// Meio-tom: grade de pontos rotacionada; raio ~ raiz da escuridão média da célula
+function renderHalftone(work, v, P, outW){
+  const k = outW / work.w, outH = Math.round(work.h * k);
+  const cv = makeCanvas(outW, outH), ctx = cv.getContext('2d');
+  if (!P.transparent){ ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, outW, outH); }
+  const sat = buildSAT(v, work.alpha, work.w, work.h);
+  const c = outW / P.cells, cw = c / k;
+  const th = P.angle * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+  const cx0 = outW / 2, cy0 = outH / 2;
+  const N = Math.ceil(Math.hypot(outW, outH) / c / 2) + 2;
+  const half = Math.max(1, Math.round(cw / 2));
+  ctx.fillStyle = '#000'; ctx.beginPath();
+  let count = 0;
+  for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++){
+    const x = cx0 + (i * cs - j * sn) * c, y = cy0 + (i * sn + j * cs) * c;
+    if (x < 0 || y < 0 || x >= outW || y >= outH) continue;
+    const wx = Math.min(work.w - 1, Math.floor(x / k)), wy = Math.min(work.h - 1, Math.floor(y / k));
+    if (work.alpha[wy * work.w + wx] < 0.5) continue;
+    const D = boxMean(sat, Math.max(0, wx - half), Math.max(0, wy - half),
+                      Math.min(work.w, wx + half + 1), Math.min(work.h, wy + half + 1));
+    const r = Math.sqrt(D) * c * P.dot;
+    if (r < 0.35) continue;
+    ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 2 * Math.PI); count++;
+  }
+  ctx.fill();
+  return { canvas: cv, count };
+}
+
+// Alto contraste (tons de cinza com a silhueta recortada)
+function renderGray(work, v, P, outW){
+  const { w, h, alpha } = work, k = outW / w;
+  const small = makeCanvas(w, h), sc = small.getContext('2d');
+  const id = sc.createImageData(w, h);
+  for (let i = 0, p = 0; i < w * h; i++, p += 4){
+    const g = Math.round(v[i] * 255);
+    id.data[p] = g; id.data[p + 1] = g; id.data[p + 2] = g; id.data[p + 3] = Math.round(alpha[i] * 255);
+  }
+  sc.putImageData(id, 0, 0);
+  const out = makeCanvas(outW, Math.round(h * k)), ctx = out.getContext('2d');
+  if (!P.transparent){ ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, out.width, out.height); }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, out.width, out.height);
+  return { canvas: out, count: 0 };
+}
+
+// Mantém só o que está dentro do oval inscrito no canvas (corta pescoço, roupa, fundo)
+function applyOval(cv){
+  const ctx = cv.getContext('2d');
+  ctx.save(); ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = '#000'; ctx.beginPath();
+  ctx.ellipse(cv.width / 2, cv.height / 2, cv.width / 2 - 0.5, cv.height / 2 - 0.5, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.restore();
+  return cv;
+}
+
+// Achata na vertical (q = fração da altura) e apara a margem transparente
+function squashAndTrim(cv, q){
+  const w = cv.width, h = Math.max(2, Math.round(cv.height * q));
+  const sq = makeCanvas(w, h), c = sq.getContext('2d');
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(cv, 0, 0, w, h);
+  const d = c.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (d[(y * w + x) * 4 + 3] > 128){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) return sq;
+  const pad = Math.round(0.01 * Math.max(w, h));
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const out = makeCanvas(x1 - x0 + 1, y1 - y0 + 1);
+  out.getContext('2d').drawImage(sq, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  return out;
+}
+
+// Reduz um canvas/bitmap para no máximo `max` px no maior lado
+function scaleToMax(src, max){
+  const w = src.width, h = src.height, s = Math.min(1, max / Math.max(w, h));
+  const cv = makeCanvas(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  return cv;
+}
+
+// ----- Borracha: a máscara guarda onde foi apagado (opaco = apagado) -----
+function paintDot(ctx, mode, size, p){
+  ctx.save();
+  ctx.globalCompositeOperation = mode === 'erase' ? 'source-over' : 'destination-out';
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(p[0], p[1], size / 2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function paintSeg(ctx, mode, size, a, b){
+  ctx.save();
+  ctx.globalCompositeOperation = mode === 'erase' ? 'source-over' : 'destination-out';
+  ctx.strokeStyle = '#000'; ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  ctx.restore();
+}
+function paintStroke(ctx, st){
+  paintDot(ctx, st.mode, st.size, st.pts[0]);
+  for (let i = 1; i < st.pts.length; i++) paintSeg(ctx, st.mode, st.size, st.pts[i - 1], st.pts[i]);
+}
+function rebuildMask(mask, strokes){
+  const ctx = mask.getContext('2d'); ctx.clearRect(0, 0, mask.width, mask.height);
+  for (const st of strokes) paintStroke(ctx, st);
+}
+// base (já com o oval) menos o que foi apagado
+function composeCut(base, mask){
+  const cv = makeCanvas(base.width, base.height), c = cv.getContext('2d');
+  c.drawImage(base, 0, 0);
+  c.globalCompositeOperation = 'destination-out'; c.drawImage(mask, 0, 0);
+  return cv;
+}
+
+// ----- Visão da borracha (zoom e deslocamento) -----
+// st = { disp: px de tela por px da imagem em zoom 1, zoom, ox, oy, vw, vh (tamanho da tela), iw, ih (imagem) }
+function clampPan(st){
+  const s = st.disp * st.zoom, W = st.iw * s, H = st.ih * s;
+  st.ox = W <= st.vw ? (st.vw - W) / 2 : Math.min(0, Math.max(st.vw - W, st.ox));
+  st.oy = H <= st.vh ? (st.vh - H) / 2 : Math.min(0, Math.max(st.vh - H, st.oy));
+}
+function zoomAbout(st, z, cx, cy){
+  z = Math.min(4, Math.max(1, z));
+  const s0 = st.disp * st.zoom, s1 = st.disp * z;
+  const ix = (cx - st.ox) / s0, iy = (cy - st.oy) / s0;
+  st.zoom = z; st.ox = cx - ix * s1; st.oy = cy - iy * s1;
+  clampPan(st);
+}
+function toImage(st, sx, sy){ const s = st.disp * st.zoom; return [(sx - st.ox) / s, (sy - st.oy) / s]; }
+/*CORE-END*/
+
+// ===================== Interface =====================
+const $ = s => document.querySelector(s);
+const WORK_MAX = 1200;                 // maior lado da imagem de trabalho (px)
+
+let srcBitmap = null, base = null, mask = null, comp = null, cutBase = null, work = null, vCache = null, vKey = '';
+let view = { w: 0, h: 0 }, crop = null, cropN = null, drag = null;
+const aspect = 0;   // oval sempre livre
+let strokes = [], cur = null, active = null, panStart = null, hover = null, dirty = true, checker = null;
+const ev = { disp: 1, zoom: 1, ox: 0, oy: 0, vw: 1, vh: 1, iw: 1, ih: 1 };
+let rafId = 0;
+
+function setStep(n){
+  [...$('#steps').children].forEach((li, i) => li.classList.toggle('on', i === n - 1));
+  for (let i = 1; i <= 4; i++) $('#s' + i).hidden = i !== n;
+}
+
+// ---------- Etapa 1: foto ----------
+const drop = $('#drop'), fileIn = $('#file');
+drop.addEventListener('click', () => fileIn.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileIn.click(); } });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+fileIn.addEventListener('change', () => { if (fileIn.files[0]) loadFile(fileIn.files[0]); });
+
+async function loadFile(f){
+  const err = $('#s1err'); err.hidden = true;
+  if (!f.type.startsWith('image/')){ err.textContent = 'Esse arquivo não é uma imagem.'; err.hidden = false; return; }
+  if (f.size > 40 * 1024 * 1024){ err.textContent = 'Imagem muito grande (limite 40 MB).'; err.hidden = false; return; }
+  try{
+    srcBitmap = await createImageBitmap(f, { imageOrientation: 'from-image' });
+  }catch(e){
+    try{ srcBitmap = await createImageBitmap(f); }
+    catch(e2){ err.textContent = 'Não consegui abrir essa imagem. Tente JPG ou PNG (HEIC do iPhone às vezes não abre; envie como JPG).'; err.hidden = false; return; }
+  }
+  fileIn.value = ''; cropN = null; resetEdit();
+  setStep(2); initCrop(false);
+}
+function resetEdit(){ base = mask = comp = cutBase = work = null; strokes = []; cur = null; active = null; panStart = null; }
+
+// ---------- Etapa 2: recorte oval ----------
+const cc = $('#cropCanvas'), cctx = cc.getContext('2d');
+function initCrop(keep){
+  const maxW = Math.min(720, $('#s2').clientWidth - 40 || 720);
+  const maxH = Math.max(280, Math.min(window.innerHeight * 0.62, 640));
+  const s = Math.min(maxW / srcBitmap.width, maxH / srcBitmap.height, 1);
+  view.w = Math.max(50, Math.round(srcBitmap.width * s)); view.h = Math.max(50, Math.round(srcBitmap.height * s));
+  cc.width = view.w; cc.height = view.h;
+  cc.style.width = view.w + 'px'; cc.style.height = view.h + 'px';
+  if (keep && cropN) crop = { x: cropN.x * view.w, y: cropN.y * view.h, w: cropN.w * view.w, h: cropN.h * view.h };
+  else defaultCrop();
+  saveCrop(); drawCrop();
+}
+function saveCrop(){ cropN = { x: crop.x / view.w, y: crop.y / view.h, w: crop.w / view.w, h: crop.h / view.h }; }
+function defaultCrop(){
+  const a = aspect || 0.7;
+  let h = view.h * 0.7, w = h * a;
+  if (w > view.w * 0.9){ w = view.w * 0.9; h = w / a; }
+  if (h > view.h * 0.9){ h = view.h * 0.9; w = h * a; }
+  crop = { x: (view.w - w) / 2, y: (view.h - h) / 2, w, h };
+}
+function drawCrop(){
+  const c = cctx; c.clearRect(0, 0, view.w, view.h);
+  c.drawImage(srcBitmap, 0, 0, view.w, view.h);
+  const ex = crop.x + crop.w / 2, ey = crop.y + crop.h / 2, rx = crop.w / 2, ry = crop.h / 2;
+  c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.rect(0, 0, view.w, view.h);
+  c.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2); c.fill('evenodd');
+  c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.45)'; c.setLineDash([5, 4]);
+  c.strokeRect(crop.x, crop.y, crop.w, crop.h); c.setLineDash([]);
+  c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 1;
+  for (const [hx, hy] of corners()){ c.fillRect(hx - 6, hy - 6, 12, 12); c.strokeRect(hx - 6, hy - 6, 12, 12); }
+}
+const corners = () => [[crop.x, crop.y], [crop.x + crop.w, crop.y], [crop.x, crop.y + crop.h], [crop.x + crop.w, crop.y + crop.h]];
+function pointer(e){
+  const r = cc.getBoundingClientRect();
+  return [(e.clientX - r.left) * (cc.width / r.width), (e.clientY - r.top) * (cc.height / r.height)];
+}
+function dragRect(ax, ay, px, py){
+  px = Math.min(Math.max(px, 0), view.w); py = Math.min(Math.max(py, 0), view.h);
+  let w = Math.abs(px - ax), h = Math.abs(py - ay);
+  const sx = px >= ax ? 1 : -1, sy = py >= ay ? 1 : -1;
+  if (aspect){
+    if (w / aspect > h) h = w / aspect; else w = h * aspect;
+    const mw = sx > 0 ? view.w - ax : ax, mh = sy > 0 ? view.h - ay : ay;
+    const s = Math.min(1, mw / Math.max(w, 1e-6), mh / Math.max(h, 1e-6)); w *= s; h *= s;
+  }
+  crop = { x: sx > 0 ? ax : ax - w, y: sy > 0 ? ay : ay - h, w, h };
+}
+cc.addEventListener('pointerdown', e => {
+  cc.setPointerCapture(e.pointerId);
+  const [x, y] = pointer(e), cs = corners(), tol = 22;
+  for (let i = 0; i < 4; i++){
+    if (Math.hypot(x - cs[i][0], y - cs[i][1]) < tol){
+      const o = cs[3 - i]; drag = { mode: 'resize', ax: o[0], ay: o[1] }; return;
+    }
+  }
+  const nx = (x - crop.x - crop.w / 2) / (crop.w / 2), ny = (y - crop.y - crop.h / 2) / (crop.h / 2);
+  if (nx * nx + ny * ny < 1){
+    drag = { mode: 'move', dx: x - crop.x, dy: y - crop.y };
+  } else drag = { mode: 'new', ax: x, ay: y };
+});
+cc.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const [x, y] = pointer(e);
+  if (drag.mode === 'move'){
+    crop.x = Math.min(Math.max(x - drag.dx, 0), view.w - crop.w);
+    crop.y = Math.min(Math.max(y - drag.dy, 0), view.h - crop.h);
+  } else dragRect(drag.ax, drag.ay, x, y);
+  drawCrop();
+});
+['pointerup', 'pointercancel'].forEach(t => cc.addEventListener(t, () => { if (drag){ drag = null; saveCrop(); } }));
+let lastInnerW = window.innerWidth;
+window.addEventListener('resize', () => {     // só reage a mudança de largura (a barra do navegador no celular dispara resize)
+  if (window.innerWidth === lastInnerW) return; lastInnerW = window.innerWidth;
+  if (!$('#s2').hidden && srcBitmap) initCrop(true);
+});
+$('#back1').addEventListener('click', () => { setStep(1); });
+
+$('#confirm').addEventListener('click', () => {
+  if (crop.w < 24 || crop.h < 24){ alert('A área de recorte está muito pequena. Aumente o oval.'); return; }
+  const f = srcBitmap.width / view.w;
+  const sw = Math.max(1, Math.round(crop.w * f)), sh = Math.max(1, Math.round(crop.h * f));
+  const raw = makeCanvas(sw, sh);
+  raw.getContext('2d').drawImage(srcBitmap, crop.x * f, crop.y * f, crop.w * f, crop.h * f, 0, 0, sw, sh);
+  base = applyOval(scaleToMax(raw, WORK_MAX));
+  mask = makeCanvas(base.width, base.height); comp = makeCanvas(base.width, base.height);
+  strokes = []; cur = null; dirty = true;
+  setStep(3); initEraser(true);
+});
+
+// ---------- Etapa 3: borracha ----------
+const ec = $('#eraseCanvas'), ectx = ec.getContext('2d');
+const curTool = () => document.querySelector('input[name=tool]:checked').value;
+function makeChecker(){
+  const t = makeCanvas(16, 16), c = t.getContext('2d');
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#d9d9d9'; c.fillRect(0, 0, 8, 8); c.fillRect(8, 8, 8, 8);
+  return ectx.createPattern(t, 'repeat');
+}
+function initEraser(resetView){
+  const maxW = Math.min(720, $('#s3').clientWidth - 40 || 720);
+  const maxH = Math.max(300, Math.min(window.innerHeight * 0.62, 680));
+  ev.iw = base.width; ev.ih = base.height;
+  ev.disp = Math.min(maxW / base.width, maxH / base.height);
+  ev.vw = Math.max(50, Math.round(base.width * ev.disp)); ev.vh = Math.max(50, Math.round(base.height * ev.disp));
+  ec.width = ev.vw; ec.height = ev.vh; ec.style.width = ev.vw + 'px'; ec.style.height = ev.vh + 'px';
+  if (resetView){ ev.zoom = 1; $('#zoom').value = 1; }
+  clampPan(ev); checker = makeChecker(); updToolOut(); dirty = true; drawEraser();
+}
+function recompose(){
+  const c = comp.getContext('2d'); c.clearRect(0, 0, comp.width, comp.height);
+  c.drawImage(base, 0, 0); c.globalCompositeOperation = 'destination-out'; c.drawImage(mask, 0, 0);
+  c.globalCompositeOperation = 'source-over'; dirty = false;
+}
+function brushImg(){ return (+$('#brush').value) / (ev.disp * ev.zoom); }
+function drawEraser(){
+  if (!base) return;
+  if (dirty) recompose();
+  const c = ectx, s = ev.disp * ev.zoom;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = checker; c.fillRect(0, 0, ec.width, ec.height);
+  c.setTransform(s, 0, 0, s, ev.ox, ev.oy);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(comp, 0, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (hover && curTool() !== 'pan'){
+    const r = (+$('#brush').value) / 2;
+    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.65)'; c.beginPath(); c.arc(hover.x, hover.y, r, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 1.2; c.strokeStyle = '#fff'; c.beginPath(); c.arc(hover.x, hover.y, r, 0, Math.PI * 2); c.stroke();
+  }
+}
+function updToolOut(){ $('#o_brush').textContent = $('#brush').value + ' px'; $('#o_zoom').textContent = (+$('#zoom').value).toFixed(1) + '×'; }
+function epos(e){
+  const r = ec.getBoundingClientRect();
+  return [(e.clientX - r.left) * (ec.width / r.width), (e.clientY - r.top) * (ec.height / r.height)];
+}
+ec.addEventListener('pointerdown', e => {
+  if (active !== null || !base) return;
+  active = e.pointerId; ec.setPointerCapture(e.pointerId);
+  const p = epos(e), tool = curTool();
+  hover = { x: p[0], y: p[1] };
+  if (tool === 'pan'){ panStart = { x: p[0], y: p[1], ox: ev.ox, oy: ev.oy }; return; }
+  const ip = toImage(ev, p[0], p[1]);
+  cur = { mode: tool, size: brushImg(), pts: [ip] }; strokes.push(cur);
+  paintDot(mask.getContext('2d'), cur.mode, cur.size, ip); dirty = true; drawEraser();
+});
+ec.addEventListener('pointermove', e => {
+  const p = epos(e); hover = { x: p[0], y: p[1] };
+  if (e.pointerId === active){
+    if (panStart){ ev.ox = panStart.ox + (p[0] - panStart.x); ev.oy = panStart.oy + (p[1] - panStart.y); clampPan(ev); }
+    else if (cur){
+      const ip = toImage(ev, p[0], p[1]), last = cur.pts[cur.pts.length - 1];
+      cur.pts.push(ip); paintSeg(mask.getContext('2d'), cur.mode, cur.size, last, ip); dirty = true;
+    }
+  }
+  drawEraser();
+});
+const endPtr = e => {
+  if (e.pointerId === active){ active = null; cur = null; panStart = null; }
+  if (e.pointerType === 'touch') hover = null;
+  drawEraser();
+};
+['pointerup', 'pointercancel'].forEach(t => ec.addEventListener(t, endPtr));
+ec.addEventListener('pointerleave', () => { if (active === null){ hover = null; drawEraser(); } });
+ec.addEventListener('wheel', e => {
+  e.preventDefault(); if (!base) return;
+  const p = epos(e), z = Math.min(4, Math.max(1, ev.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+  zoomAbout(ev, z, p[0], p[1]); $('#zoom').value = ev.zoom; updToolOut(); drawEraser();
+}, { passive: false });
+$('#zoom').addEventListener('input', () => { zoomAbout(ev, +$('#zoom').value, ec.width / 2, ec.height / 2); updToolOut(); drawEraser(); });
+$('#brush').addEventListener('input', () => { updToolOut(); drawEraser(); });
+document.querySelectorAll('input[name=tool]').forEach(r => r.addEventListener('change', () => {
+  ec.style.cursor = curTool() === 'pan' ? 'grab' : 'none'; drawEraser();
+}));
+ec.style.cursor = 'none';
+function undo(){ if (!strokes.length) return; strokes.pop(); rebuildMask(mask, strokes); dirty = true; drawEraser(); }
+$('#undo').addEventListener('click', undo);
+$('#resetMask').addEventListener('click', () => { strokes = []; rebuildMask(mask, strokes); dirty = true; drawEraser(); });
+document.addEventListener('keydown', e => {
+  if (!$('#s3').hidden && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
+});
+$('#back2').addEventListener('click', () => { setStep(2); initCrop(true); });
+$('#toResult').addEventListener('click', () => {
+  cutBase = composeCut(base, mask);
+  rebuildWork();
+  if (!work.alpha.some(a => a > 0.5)){ alert('Não sobrou nada na imagem. Use "Restaurar" ou "Restaurar tudo".'); return; }
+  setStep(4); render();
+});
+
+// ---------- Etapa 4: resultado ----------
+const ids = ['squash', 'contrast', 'brightness', 'cells', 'dot', 'angle'];
+const fmt = { squash: v => Math.round(v * 100) + '%', contrast: v => (+v).toFixed(2), brightness: v => (+v).toFixed(2),
+              cells: v => v, dot: v => (+v).toFixed(2), angle: v => v + '°' };
+function rebuildWork(){
+  if (!cutBase) return;
+  work = prepareWork(squashAndTrim(cutBase, +$('#squash').value)); vKey = '';
+}
+function params(){
+  return {
+    contrast: +$('#contrast').value, brightness: +$('#brightness').value, auto: $('#auto').checked,
+    cells: +$('#cells').value, dot: +$('#dot').value, angle: +$('#angle').value,
+    transparent: false, mode: document.querySelector('input[name=mode]:checked').value
+  };
+}
+function schedule(){ cancelAnimationFrame(rafId); rafId = requestAnimationFrame(render); }
+ids.forEach(id => {
+  const el = $('#' + id), o = $('#o_' + id), upd = () => { o.textContent = fmt[id](el.value); };
+  upd(); el.addEventListener('input', () => { upd(); if (id === 'squash') rebuildWork(); schedule(); });
+});
+['auto', 'outw'].forEach(id => $('#' + id).addEventListener('input', schedule));
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', schedule));
+
+function render(){
+  if (!work || $('#s4').hidden) return;
+  const P = params(), outW = +$('#outw').value;
+  const key = [P.contrast, P.brightness, P.auto].join('|');
+  if (key !== vKey){ vCache = adjust(work, P); vKey = key; }
+  const half = P.mode === 'half';
+  document.querySelectorAll('[data-half]').forEach(el => el.hidden = !half);
+  const r = half ? renderHalftone(work, vCache, P, outW) : renderGray(work, vCache, P, outW);
+  const o = $('#outCanvas'); o.width = r.canvas.width; o.height = r.canvas.height;
+  o.getContext('2d').clearRect(0, 0, o.width, o.height);
+  o.getContext('2d').drawImage(r.canvas, 0, 0);
+  $('#preview').classList.add('solid');
+  $('#info').textContent = `${o.width} × ${o.height} px` + (half ? ` · ${r.count.toLocaleString('pt-BR')} pontos` : '');
+}
+$('#download').addEventListener('click', () => {
+  $('#outCanvas').toBlob(b => {
+    const a = document.createElement('a'), u = URL.createObjectURL(b);
+    a.href = u; a.download = params().mode === 'half' ? 'bolinhas.jpg' : 'alto-contraste.jpg';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+  }, 'image/jpeg', 0.95);
+});
+$('#back3').addEventListener('click', () => { setStep(3); initEraser(false); });
+$('#newPhoto').addEventListener('click', () => { resetEdit(); srcBitmap = null; cropN = null; setStep(1); });
+</script>
+</body>
+</html>
